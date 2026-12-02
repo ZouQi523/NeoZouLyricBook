@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歌词本 · NeoZou</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #282a24;
+  --muted: #68695d;
+  --green: #3d5038;
+  --paper: #fbfaf6;
+  --line: #e4e1d7;
+  --wash: #f0efe7;
+  --serif: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", SimSun, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 var(--sans); }
+body:has(dialog[open]) { overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #627950; outline-offset: 3px; }
+::selection { background: #dce5ce; color: var(--ink); }
+[hidden] { display: none !important; }
+.layout { --sidebar-width: 232px; display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100dvh; }
+.sidebar { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 36px 19px 22px; background: #f3f2eb; border-right: 1px solid var(--line); }
+.brand { display: flex; gap: 12px; align-items: center; margin: 0 9px 49px; }
+.brand-icon { width: 31px; height: 35px; color: #f8f8ef; background: var(--green); border-radius: 3px 6px 6px 3px; position: relative; }
+.brand-icon::before { content: ""; position: absolute; inset: 0 auto 0 5px; border-left: 1px solid #9aac8d; }
+.brand-icon::after { content: ""; position: absolute; top: 11px; left: 12px; width: 11px; height: 6px; border-block: 1px solid #d2deca; }
+.brand strong { display: block; font: 700 1.35rem/1.2 var(--serif); letter-spacing: .12em; }
+.brand small { display: block; color: var(--muted); margin-top: 3px; font-size: .75rem; letter-spacing: .12em; }
+.nav-label { margin: 0 11px 8px; color: var(--muted); font-size: .8rem; letter-spacing: .12em; }
+.nav { display: grid; gap: 5px; }
+.song-nav { max-height: 52dvh; overflow: auto; }
+.nav button { text-align: left; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 7px; padding: 10px 11px; background: transparent; font-size: .9rem; }
+.nav button:hover { background: #eae9e0; }
+.nav button[aria-current="page"] { color: #344631; background: #e5eadc; font-weight: 650; }
+.nav-icon { width: 13px; height: 15px; border: 1px solid currentColor; border-radius: 2px; display: inline-block; position: relative; flex: none; opacity: .8; }
+.nav-icon::after { content: ""; position: absolute; left: 3px; right: 2px; top: 4px; height: 2px; border-block: 1px solid currentColor; }
+.local { margin: auto 9px 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+.main { min-width: 0; }
+.top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 65px; padding: 0 36px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.tabs { align-self: stretch; display: flex; align-items: stretch; gap: 23px; }
+.top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+.recording-on { color: #8c3e30; border-color: #d6a59a; }
+.recording-on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tab { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 2px 1px 0; color: var(--muted); font-size: .91rem; }
+.tab[aria-pressed="true"] { border-bottom-color: var(--green); color: var(--green); font-weight: 650; }
+.ghost, .primary { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 7px 13px; border-radius: 6px; font-size: .89rem; white-space: nowrap; }
+.ghost { border: 1px solid var(--line); background: var(--paper); color: var(--green); }
+.ghost:not(:disabled):hover { background: #e9ede2; }
+.primary { border: 1px solid var(--green); background: var(--green); color: #fff; }
+.primary:not(:disabled):hover { background: #30422d; }
+.lens { width: 11px; height: 11px; border: 1.4px solid currentColor; border-radius: 50%; position: relative; margin-right: 2px; }
+.lens::after { content: ""; position: absolute; width: 5px; height: 1.4px; background: currentColor; top: 8px; left: 7px; transform: rotate(45deg); transform-origin: left center; }
+.document { max-width: 1070px; margin: 0 auto; padding: 63px clamp(25px, 5.8vw, 88px) 96px; }
+.title { margin: 0; font: 700 clamp(2.05rem,4.1vw,3.45rem)/1.25 var(--serif); letter-spacing: -.035em; }
+.lede { color: var(--muted); margin: 14px 0 36px; font-size: .9rem; }
+.reading-grid { display: grid; grid-template-columns: minmax(0, 1fr) 123px; gap: clamp(20px,5vw,75px); border-top: 1px solid var(--line); padding-top: 32px; }
+.section { margin: 0 0 30px; scroll-margin-top: 91px; }
+.section h2 { margin: 0 0 16px; font-size: .8rem; font-weight: 650; letter-spacing: .12em; color: #58684f; }
+.stanza { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 9px -9px; padding: 5px 7px 6px 9px; border: 1px solid transparent; border-radius: 7px; }
+.stanza:hover, .stanza:focus-within, .stanza.returned { background: #f0f2e9; }
+.stanza.returned { border-color: #c6d0b8; }
+.words { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 clamp(1.04rem, 1.47vw, 1.22rem)/1.92 var(--serif); }
+.stanza-action { margin: 4px 0 0; opacity: 0; flex-shrink: 0; font-size: .78rem; padding: 4px 8px; user-select: none; }
+.stanza:hover .stanza-action, .stanza:focus-within .stanza-action { opacity: 1; }
+.outline { position: sticky; top: 95px; align-self: start; padding-left: 16px; border-left: 1px solid var(--line); }
+.outline p { margin: 0 0 8px; font-size: .8rem; color: var(--muted); }
+.outline a { display: block; padding: 4px 0; color: #55594d; font-size: .86rem; text-decoration: none; }
+.outline a:hover { color: var(--green); text-decoration: underline; }
+.flyout { position: fixed; z-index: 4; background: var(--green); color: white; border: none; box-shadow: 0 4px 14px #2b392f37; padding: 7px 12px; border-radius: 6px; font-size: .86rem; }
+.flyout:hover { background: #30422d; }
+.notes { width: 100%; min-height: 54dvh; padding: 18px 2px; resize: vertical; border: 0; border-top: 1px solid var(--line); background: transparent; font: 500 1.18rem/1.9 var(--serif); }
+.ideas { padding-bottom: 135px; }
+.idea-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.idea-head .lede { margin: 10px 0 0; }
+.draw-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.draw-group { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.draw-group input { max-width: 58px; border: 0; padding: 3px 5px 3px 9px; border-radius: 6px 0 0 6px; background: transparent; font-size: .9rem; }
+.draw-group button { border: 0; border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
+.date-jump { max-width: 100%; padding: 5px 9px; color: var(--green); border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: .89rem; }
+.idea-days { margin-top: 37px; }
+.idea-day { margin: 0 0 37px; scroll-margin-top: 82px; }
+.idea-date { margin: 0 0 14px; padding-top: 13px; border-top: 1px solid var(--line); font-size: .89rem; font-weight: 630; letter-spacing: .04em; color: var(--muted); }
+.slips { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%, 204px), 1fr)); gap: 15px; }
+.paper-sheet { position: relative; isolation: isolate; transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(1px 2px 2px #49362024); }
+.paper-surface { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: var(--edge); background: #efe5cf; pointer-events: none; }
+.paper-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+.paper-ink { position: relative; mix-blend-mode: multiply; color: #332c24; }
+.slip { display: flex; min-width: 0; min-height: 153px; }
+.slip:hover { filter: drop-shadow(1px 4px 4px #49362038); }
+.slip.picked { outline: 1px solid #697d5a; outline-offset: 2px; }
+.slip-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 11px; align-items: start; padding: 14px 17px 18px; border: 0; background: transparent; border-radius: inherit; text-align: left; }
+.slip-text time { font-size: .78rem; font-variant-numeric: tabular-nums; color: #655d47; }
+.slip-text span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font: 600 1.08rem/1.6 var(--serif); }
+.pick { position: absolute; top: 6px; right: 7px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; color: #506347; background: transparent; }
+.pick::before { content: ""; display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid currentColor; border-radius: 50%; line-height: 1; font-size: .75rem; }
+.pick:hover { background: #e0e5d5; }
+.pick[aria-pressed="true"]::before { content: "✓"; color: white; background: var(--green); border-color: var(--green); }
+.blank-slip { min-height: 153px; display: grid; place-content: center; justify-items: center; gap: 4px; border: 1px dashed #bbbca7; border-radius: 4px; color: var(--green); background: #f8f7ef; font-family: var(--serif); }
+.blank-slip:hover { background: #eeeee3; }
+.blank-slip span { font: 400 1.4rem/1 var(--sans); }
+.idea-tray { position: fixed; z-index: 3; bottom: 20px; left: calc((100% + var(--sidebar-width)) / 2); transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 10px 8px 16px; border: 1px solid #d2d8c8; border-radius: 9px; background: #f6f7ef; box-shadow: 0 5px 24px #19291626; white-space: nowrap; font-size: .89rem; }
+.quiet { padding: 4px; border: 0; background: transparent; color: var(--green); text-decoration: underline; text-underline-offset: 4px; font-size: .85rem; }
+.compact-dialog { width: min(580px, calc(100% - 28px)); }
+.sheet-form { padding: 18px 27px 24px; display: grid; gap: 9px; }
+.sheet-form label { color: var(--green); font-size: .87rem; font-weight: 650; }
+.sheet-form textarea, .sheet-form input { width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 9px 11px; background: #fffdf7; }
+.sheet-form textarea { resize: vertical; }
+.sheet-form .paper-writing { min-height: 155px; background: #f8f2df; font: 500 1.17rem/1.7 var(--serif); }
+.paper-view { position: relative; overflow: clip; display: grid; place-items: center; padding: 27px 27px 18px; background: #eeede5; }
+.paper-open { width: min(100%, 440px); filter: drop-shadow(4px 9px 8px #44352642) drop-shadow(0 2px 2px #44352624); }
+#paper-print { padding: 10px 12px; clip-path: var(--edge); }
+.paper-scroll { min-height: min(270px, 50dvh); max-height: min(58dvh, 570px); overflow: auto; padding: 20px clamp(11px, 3vw, 23px) 26px; scrollbar-width: thin; }
+.paper-open time { display: block; color: #6c614e; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.paper-open p { margin: 24px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 650 clamp(1.2rem, 2.8vw, 1.55rem)/1.9 var(--serif); }
+.paper-actions { display: flex; justify-content: space-between; gap: 12px; padding: 13px 27px 22px; }
+.danger { color: #8c3e30; border-color: #d8b6aa; }
+.paper-open.paper-measure { transform: none; }
+.paper-in-motion { visibility: hidden; }
+.paper-motion { position: absolute; inset: 9px 0 0; display: grid; place-items: center; pointer-events: none; }
+.paper-motion canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.paper-motion canvas.paper-motion-visible { opacity: 1; }
+.paper-ball-fallback { width: 62px; aspect-ratio: 1; background: conic-gradient(from 24deg at 33% 30%, #f6edd9 0 54deg, #bbae90 68deg, #f2e5cd 99deg, #d2c2a1 137deg, #f8efda 190deg, #a99876 233deg, #e7d5af 271deg, #f8f0dc 330deg); clip-path: polygon(28% 5%, 44% 8%, 58% 1%, 77% 10%, 90% 27%, 92% 42%, 99% 59%, 86% 80%, 68% 87%, 55% 98%, 25% 92%, 11% 79%, 7% 62%, 1% 47%, 12% 22%); }
+.sheet-form #aggregate-prompt { min-height: 150px; font-size: .9rem; }
+.sheet-actions { display: flex; justify-content: end; gap: 9px; flex-wrap: wrap; margin-top: 6px; }
+.song-prompt { margin: 0 0 18px; padding: 12px 0 16px; border-block: 1px solid var(--line); color: var(--green); }
+.song-prompt summary { cursor: pointer; }
+.song-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--ink); }
+.first-lines { padding: 4px 12px; }
+.audio-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 0 0 20px; color: var(--muted); font-size: .84rem; }
+.audio-strip .ghost { font-size: .82rem; padding: 4px 9px; }
+.audio-strip input[type="range"] { width: min(195px, 40vw); accent-color: var(--green); }
+.book-audio { margin: 0; padding: 9px 27px; border-top: 1px solid var(--line); }
+.audio-name { overflow-wrap: anywhere; }
+.replay-layout { padding: 17px 26px 23px; }
+.replay-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
+.replay-controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.replay-controls input { flex: 1 1 90px; min-width: 70px; accent-color: var(--green); }
+.replay-controls select { max-width: min(46vw, 210px); }
+.replay-status { margin: 9px 0 0; color: var(--muted); font-size: .85rem; }
+.announcement { position: fixed; z-index: 5; right: 18px; bottom: 82px; max-width: min(420px,90vw); background: var(--green); color: white; padding: 8px 14px; border-radius: 6px; font-size: .88rem; }
+.announcement:empty { width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+dialog { width: min(1020px, calc(100% - 64px)); max-width: none; max-height: calc(100dvh - 54px); padding: 0; border: 1px solid #d3d0c3; border-radius: 11px; background: var(--paper); color: var(--ink); box-shadow: 0 22px 90px #1d241d47, 0 2px 8px #1e241429; }
+dialog[open] { animation: open-book .30s cubic-bezier(.2,.77,.2,1) backwards; }
+dialog::backdrop { background: #34392d66; backdrop-filter: blur(2px); animation: dim .24s ease-out backwards; }
+@keyframes open-book { from { opacity: 0; transform: translate(var(--origin-x, 0), var(--origin-y, 0)) scale(.87); } to { opacity: 1; transform: none; } }
+@keyframes dim { from { opacity: 0; } }
+.book-head, .book-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 27px; }
+.book-head { border-bottom: 1px solid var(--line); }
+.book-head h2 { font: 700 1.45rem/1.25 var(--serif); margin: 0; letter-spacing: .04em; }
+.book-head p { margin: 3px 0 0; color: var(--muted); font-size: .82rem; }
+.book-foot { border-top: 1px solid var(--line); }
+.book-foot p { margin: 0; color: var(--muted); font-size: .82rem; }
+.spread { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: min(375px, 53dvh); }
+.spread::after { content: ""; pointer-events: none; position: absolute; inset: 0 auto 0 50%; width: 18px; transform: translateX(-50%); background: linear-gradient(90deg,transparent,#34301412 47%,#34301425 50%,#fff8 56%,transparent); }
+.page { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 22px clamp(20px, 4.1vw, 59px) 29px; }
+.page:first-child { background: #f4f2e9; }
+.page:last-child { background: #fdfbf5; }
+.page-head { min-height: 35px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.page h3, .page label { margin: 0; color: var(--green); font-size: .85rem; font-weight: 650; letter-spacing: .08em; }
+.page .toggle { border: 0; background: transparent; color: var(--green); padding: 4px 0; font-size: .8rem; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.page .toggle[aria-pressed="true"] { font-weight: 700; }
+.page-text { --baseline: 1.86em; display: block; height: max(202px, min(32dvh, 390px)); overflow: auto; width: 100%; margin: 0; padding: 0 0 1px; border: 0; border-radius: 0; font: 500 clamp(1.18rem, 2.04vw, 1.65rem)/var(--baseline) var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+#revision { resize: none; background: repeating-linear-gradient(transparent 0 calc(var(--baseline) - 1px), #dddacd88 calc(var(--baseline) - 1px) var(--baseline)) local; }
+#revision::placeholder, .empty { color: var(--muted); font-size: .9rem; }
+ins { text-decoration: none; background: #dae8ce; }
+del { background: #f0dbd1; color: #795144; }
+@media (max-width: 880px) {
+  .layout { --sidebar-width: 184px; }
+  .reading-grid { grid-template-columns: minmax(0,1fr); }
+  .outline { display: none; }
+}
+@media (max-width: 620px) {
+  .layout { display: block; }
+  .sidebar { position: static; height: auto; padding: 16px 15px 10px; border-right: none; border-bottom: 1px solid var(--line); }
+  .brand { margin: 0 0 10px; }
+  .brand-icon { width: 29px; height: 31px; }
+  .nav { display: flex; flex-wrap: wrap; }
+  .song-nav { max-height: 105px; }
+  .nav button { font-size: .83rem; padding: 8px; }
+  .nav-label, .local { display: none; }
+  .top { padding: 0 16px; min-height: 54px; }
+  .tabs { gap: 9px; }
+  .tab { font-size: .8rem; white-space: nowrap; }
+  .top-actions .ghost { padding: 5px 8px; font-size: .76rem; }
+  .top-actions { padding-block: 6px; gap: 4px; }
+  .document { padding: 40px 20px 60px; }
+  .ideas { padding-bottom: 115px; }
+  .slips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .slip, .blank-slip { min-height: 131px; }
+  .slip-text { padding: 12px 10px; }
+  .slip-text span { font-size: .99rem; }
+  .idea-tray { left: 50%; bottom: 10px; gap: 9px; }
+  .stanza { padding-right: 2px; gap: 3px; }
+  .stanza-action { opacity: 1; }
+  dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); }
+  .spread { grid-template-columns: 1fr; }
+  .spread::after { inset: auto 0 50%; width: auto; height: 1px; background: var(--line); transform: none; display: none; }
+  .page { padding: 12px 18px 16px; gap: 5px; }
+  .page:first-child { border-bottom: 1px solid var(--line); }
+  .page-text { height: min(190px, 22dvh); }
+  .book-head, .book-foot { padding: 12px 17px; }
+}
+@media (hover: none) { .stanza-action { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::backdrop { animation-duration: 0s !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><strong>歌词本</strong><small>NeoZou Lyric Book</small></div></div>
+    <nav class="nav" aria-label="笔记本">
+      <button type="button" id="ideas-link"><span class="nav-icon" aria-hidden="true"></span>灵感</button>
+    </nav>
+    <p class="nav-label" style="margin-top:24px">歌曲</p>
+    <nav class="nav song-nav" id="song-list" aria-label="歌曲项目"></nav>
+    <p class="local">示例工作区 · 本地试写</p>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div class="tabs" id="tabs" aria-label="歌曲页面">
+        <button type="button" class="tab" id="lyrics-tab" aria-pressed="true">歌词</button>
+        <button type="button" class="tab" id="notes-tab" aria-pressed="false">这首歌的灵感</button>
+      </div>
+      <select id="date-jump" class="date-jump" aria-label="跳到日期" hidden></select>
+      <div class="top-actions" id="lyric-actions">
+        <button type="button" id="resume" class="ghost" hidden><span class="lens" aria-hidden="true"></span>继续改词</button>
+        <button type="button" id="record" class="ghost" aria-pressed="false">录制创作</button>
+        <button type="button" id="open-recordings" class="ghost" hidden>创作回放</button>
+      </div>
+    </header>
+    <article class="document" id="reading">
+      <h1 class="title" id="song-title"></h1>
+      <p class="lede" id="reading-caption"></p>
+      <div class="audio-strip">
+        <button type="button" class="ghost" id="choose-audio">参考音频</button>
+        <input type="file" id="audio-file" accept="audio/*" hidden>
+        <span class="audio-name" data-audio-name hidden></span>
+        <button type="button" class="ghost" data-audio-play hidden>播放</button>
+        <input type="range" min="0" max="0" step="0.1" value="0" aria-label="参考音频进度" data-audio-seek hidden>
+        <span data-audio-time hidden></span>
+        <audio id="reference-audio" preload="metadata"></audio>
+      </div>
+      <div class="reading-grid">
+        <div id="manuscript" aria-label="全文歌词"></div>
+        <nav class="outline" id="outline" aria-label="段落目录"></nav>
+      </div>
+    </article>
+    <article class="document" id="writing" hidden>
+      <h1 class="title" id="notes-title"></h1>
+      <p class="lede" id="notes-caption"></p>
+      <details class="song-prompt" id="song-source" hidden>
+        <summary id="song-source-summary">创作提示词</summary>
+        <pre id="song-source-prompt"></pre>
+        <button type="button" class="ghost" id="copy-song-prompt">复制提示词</button>
+      </details>
+      <textarea id="notes" class="notes" aria-labelledby="notes-title" spellcheck="false"></textarea>
+    </article>
+    <article class="document ideas" id="ideas-view" hidden>
+      <header class="idea-head">
+        <div><h1 class="title">灵感</h1><p class="lede">写一张小纸条，或者捡几张来写歌。</p></div>
+        <div class="draw-controls">
+          <button type="button" class="ghost" id="draw-one">随手捡一张</button>
+          <div class="draw-group">
+            <input type="number" id="draw-count" min="1" step="1" value="3" inputmode="numeric" aria-label="随机捡取的张数">
+            <button type="button" class="ghost" id="draw-many">随机捡</button>
+          </div>
+        </div>
+      </header>
+      <div class="idea-days" id="idea-days"></div>
+      <aside class="idea-tray" id="idea-tray" aria-label="已捡起的纸条" hidden>
+        <span id="picked-count" aria-live="polite"></span>
+        <button type="button" class="quiet" id="clear-picks">放回</button>
+        <button type="button" class="primary" id="aggregate">聚合</button>
+      </aside>
+    </article>
+  </main>
+</div>
+<button type="button" id="flyout" class="flyout" hidden>放大</button>
+<dialog id="book" aria-labelledby="book-title">
+  <header class="book-head">
+    <div><h2 id="book-title">放大改词</h2><p id="passage"></p></div>
+    <button type="button" class="ghost" id="back" autofocus>返回全文</button>
+  </header>
+  <div class="spread">
+    <section class="page">
+      <div class="page-head"><h3>原句</h3></div>
+      <div id="original" class="page-text"></div>
+    </section>
+    <section class="page">
+      <div class="page-head">
+        <label for="revision">我的改稿</label>
+        <button type="button" class="toggle" id="compare" aria-pressed="false" disabled>看改动</button>
+      </div>
+      <textarea id="revision" class="page-text" spellcheck="false" aria-label="我的改稿"></textarea>
+      <div id="comparison" class="page-text" aria-label="新版改动" hidden></div>
+    </section>
+  </div>
+  <div class="audio-strip book-audio" id="book-audio" hidden>
+    <span class="audio-name" data-audio-name></span>
+    <button type="button" class="ghost" data-audio-play>播放</button>
+    <input type="range" min="0" max="0" step="0.1" value="0" aria-label="参考音频进度" data-audio-seek>
+    <span data-audio-time></span>
+  </div>
+  <footer class="book-foot">
+    <p id="book-status" role="status">返回全文后可以继续改词</p>
+    <button type="button" class="primary" id="apply" disabled>应用到歌词</button>
+  </footer>
+</dialog>
+<dialog id="slip-dialog" class="compact-dialog" aria-labelledby="slip-heading">
+  <header class="book-head"><div><h2 id="slip-heading">写张小纸条</h2><p>收进灵感后，纸条上的字就不能改了。</p></div></header>
+  <form class="sheet-form" id="slip-form">
+    <textarea class="paper-writing" id="slip-content" aria-labelledby="slip-heading" placeholder="刚刚想到什么？" autofocus required spellcheck="false"></textarea>
+    <div class="sheet-actions">
+      <button type="button" class="ghost" id="cancel-slip">取消</button>
+      <button type="submit" class="primary" id="save-slip">收进灵感</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="paper-dialog" class="compact-dialog" aria-labelledby="paper-heading">
+  <header class="book-head"><h2 id="paper-heading">捡到一张纸条</h2><button type="button" class="ghost" id="close-paper">放回桌上</button></header>
+  <div class="paper-view">
+    <article id="paper-sheet" class="paper-sheet paper-open" aria-label="纸条全文">
+      <div class="paper-ink" id="paper-print">
+        <div class="paper-scroll" tabindex="0" role="region" aria-label="纸条内容">
+          <time id="paper-time"></time>
+          <p id="paper-text"></p>
+        </div>
+      </div>
+    </article>
+  </div>
+  <footer class="paper-actions">
+    <button type="button" class="ghost danger" id="destroy-paper">揉团销毁</button>
+    <button type="button" class="primary" id="pick-paper">捡起，用来写歌</button>
+  </footer>
+</dialog>
+<dialog id="aggregate-dialog" class="compact-dialog" aria-labelledby="aggregate-heading">
+  <header class="book-head"><div><h2 id="aggregate-heading">聚合成歌</h2><p id="aggregate-count"></p></div></header>
+  <form class="sheet-form" id="aggregate-form">
+    <label for="project-title">歌曲名</label>
+    <input id="project-title" maxlength="80" placeholder="未命名歌曲" spellcheck="false">
+    <label for="project-direction">创作方向（可选）</label>
+    <input id="project-direction" maxlength="240" placeholder="例如口语一点，副歌留一句能反复唱的词" spellcheck="false">
+    <label for="aggregate-prompt">创作提示词</label>
+    <textarea id="aggregate-prompt" readonly></textarea>
+    <div class="sheet-actions">
+      <button type="button" class="quiet" id="cancel-aggregate">返回</button>
+      <button type="button" class="ghost" id="copy-aggregate">复制提示词</button>
+      <button type="submit" class="primary">创建歌曲项目</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="recordings-dialog" aria-labelledby="recordings-heading">
+  <header class="book-head">
+    <div><h2 id="recordings-heading">创作回放</h2><p id="recording-caption"></p></div>
+    <button type="button" id="close-recordings" class="ghost" autofocus>返回歌词</button>
+  </header>
+  <div class="replay-layout">
+    <canvas id="recording-canvas" class="replay-canvas" width="960" height="540" aria-label="歌词创作缩时回放"></canvas>
+    <div class="replay-controls">
+      <select id="recording-list" class="date-jump" aria-label="录制的创作过程"></select>
+      <button type="button" id="replay-recording" class="ghost">播放</button>
+      <input type="range" id="recording-progress" min="0" max="1" step="1" value="0" aria-label="创作回放进度">
+      <select id="recording-speed" class="date-jump" aria-label="回放倍速"><option value="1">1×</option><option value="3" selected>3×</option><option value="6">6×</option></select>
+      <button type="button" id="export-recording" class="primary">导出视频</button>
+    </div>
+    <p id="recording-status" class="replay-status" role="status"></p>
+  </div>
+</dialog>
+<div id="announcement" class="announcement" role="status"></div>
+<script src="recording.js"></script>
+<script src="paper.js"></script>
+<script src="vendor/crumple/stage.min.js"></script>
+<script src="paper-motion.js"></script>
+<script>
+const sample = {"sections": [{"label": "主歌 1", "text": "站牌亮着，整条街快关灯了。\n我把耳机摘掉，听见雨还没停。\n风一吹，便利店的门铃又响一遍，\n老板探出头，问我还走不走。\n\n口袋里一张揉皱的收据，\n背面写着两句还没唱顺的词。\n我把「明天」划掉，换成「今晚」，\n末班车就从街角慢慢开过来。"}, {"label": "副歌", "text": "等一等，等一等，\n让我把这一句写完。\n车窗倒映着关灯的店，\n我还看得见自己的手。"}, {"label": "主歌 2", "text": "报站声说前方是终点，\n司机在后视镜里看了我一眼。\n我把那张收据翻回正面，\n原来那杯咖啡是昨天买的。\n\n下了车，雨已经小了。\n我把两句词念给自己听。\n第二句还有一个字太长，\n走到家门口，刚好想好怎么改。"}, {"label": "尾声", "text": "钥匙转了半圈。\n我摸出笔，把那个字写下来。"}], "notes": {"songNotes": "末班车快进站时，远处先看到车里一格格亮着的窗。\n\n试着把报站声当成段落之间的停顿。", "common": "便利店门铃在夜里特别响。\n\n可以写一首从头到尾只发生在十分钟里的歌。"}};
+const byId = (id) => document.getElementById(id);
+const manuscript = byId("manuscript");
+const outline = byId("outline");
+const book = byId("book");
+const flyout = byId("flyout");
+const original = byId("original");
+const revision = byId("revision");
+const comparison = byId("comparison");
+const compare = byId("compare");
+const resume = byId("resume");
+const notes = byId("notes");
+const dateJump = byId("date-jump");
+const slipDialog = byId("slip-dialog");
+const slipContent = byId("slip-content");
+const paperDialog = byId("paper-dialog");
+const paperSheet = byId("paper-sheet");
+const aggregateDialog = byId("aggregate-dialog");
+const aggregatePrompt = byId("aggregate-prompt");
+const projectTitle = byId("project-title");
+const projectDirection = byId("project-direction");
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+});
+const timeFormat = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const storageKey = "neozou.notebook.standalone.v1";
+const saved = readState();
+const songs = saved.songs ?? [{
+  id: "demo", title: "末班车", sections: saved.sections ?? sample.sections,
+  notes: saved.notebook?.songNotes ?? sample.notes.songNotes,
+  workspace: saved.workspace ?? null,
+}];
+const ideas = saved.ideas ?? initialIdeas(saved.notebook?.common);
+let song = songs.find((item) => item.id === saved.activeSong) ?? songs[0];
+const picked = new Set();
+let viewingIdea = null;
+let destroyingPaper = false;
+let aggregateIdeas = [];
+let announcementTimer;
+let pending = null;
+let visibleView = "reading";
+let reviewing = false;
+let applied = false;
+let sourceButton = null;
+
+function readState() {
+  try { return JSON.parse(localStorage.getItem(storageKey)) || {}; }
+  catch { return {}; }
+}
+
+function remember() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ songs, activeSong: song.id, ideas }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function announce(message) {
+  const status = byId("announcement");
+  status.textContent = message;
+  clearTimeout(announcementTimer);
+  announcementTimer = setTimeout(() => { status.textContent = ""; }, 2700);
+}
+
+function dayKey(instant) {
+  const parts = Object.fromEntries(dayFormat.formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
+  return [parts.year, parts.month, parts.day].join("-");
+}
+
+function ideaTime(instant) {
+  return timeFormat.format(new Date(instant));
+}
+
+function initialIdeas(legacy) {
+  const now = Date.now();
+  if (legacy !== undefined && legacy !== sample.notes.common) {
+    return legacy.split(/\n{2,}/).map((text) => text.trim()).filter(Boolean).map((text, index) => ({
+      id: "legacy-" + index, text, createdAt: new Date(now).toISOString(),
+    }));
+  }
+  const snippets = [
+    [0, "13:10", "有些话打了两遍，最后还是只发了个「嗯」。"],
+    [0, "08:24", "下过雨的站牌上，每辆车都有两份灯光。"],
+    [1, "22:05", "一个人回家的路上，路灯一盏一盏地接班。"],
+    [1, "18:40", "可以写一首从头到尾只发生在十分钟里的歌。"],
+    [1, "09:12", "把末班车的关门声当成每四拍的第一拍。"],
+    [2, "21:37", "便利店门铃在夜里特别响。"],
+    [2, "19:02", "边走边练一句词，过马路时忘掉最后一个字。"],
+    [2, "08:16", "一直没寄出去的那封信，地址写的是以前的家。"],
+  ];
+  return snippets.map(([days, clock, text], index) => ({
+    id: "sample-" + index, text,
+    createdAt: new Date(Math.min(now, new Date(dayKey(now - days * 86400000) + "T" + clock + ":00+08:00").getTime())).toISOString(),
+  }));
+}
+
+function newId() {
+  return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+}
+
+function buttonWithText(text, classes, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = classes;
+  button.textContent = text;
+  button.addEventListener("click", action);
+  return button;
+}
+
+function renderSongList() {
+  const list = byId("song-list");
+  list.replaceChildren();
+  for (const item of songs) {
+    const link = buttonWithText(item.title, "", () => {
+      if (song.id !== item.id) finishBeforeLeaving();
+      song = item;
+      remember();
+      renderLyrics();
+      showView("reading");
+    });
+    link.dataset.song = item.id;
+    const icon = document.createElement("span");
+    icon.className = "nav-icon";
+    icon.setAttribute("aria-hidden", "true");
+    link.prepend(icon);
+    list.append(link);
+  }
+}
+
+function renderLyrics() {
+  byId("song-title").textContent = song.title;
+  byId("reading-caption").textContent = song.sections.some(({ text }) => text)
+    ? "选中几句歌词，点「放大」开始改词。" : "从主歌或副歌写下第一句。";
+  manuscript.replaceChildren();
+  const outlineLabel = document.createElement("p");
+  outlineLabel.textContent = "段落";
+  outline.replaceChildren(outlineLabel);
+  song.sections.forEach((section, index) => {
+    const container = document.createElement("section");
+    container.className = "section";
+    container.id = "section-" + index;
+    const heading = document.createElement("h2");
+    heading.textContent = section.label;
+    container.append(heading);
+    if (!section.text) {
+      const button = buttonWithText("写几句", "ghost first-lines", () => {
+        openBook({ index, start: 0, end: 0 }, button.getBoundingClientRect(), button);
+      });
+      container.append(button);
+    }
+    let start = 0;
+    section.text.split(/(\n{2,})/).forEach((text, part) => {
+      if (part % 2 === 0 && text) {
+        const stanza = document.createElement("div");
+        stanza.className = "stanza";
+        const words = document.createElement("div");
+        words.className = "words";
+        words.dataset.section = index;
+        words.dataset.start = start;
+        words.textContent = text;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ghost stanza-action";
+        button.textContent = "放大";
+        button.setAttribute("aria-label", "放大歌段：" + text.split("\n")[0]);
+        const passage = { index, start, end: start + text.length };
+        button.addEventListener("click", () => openBook(passage, stanza.getBoundingClientRect(), button));
+        stanza.append(words, button);
+        container.append(stanza);
+      }
+      start += text.length;
+    });
+    manuscript.append(container);
+    const link = document.createElement("a");
+    link.href = "#" + container.id;
+    link.textContent = section.label;
+    outline.append(link);
+  });
+}
+
+function showView(view) {
+  if (visibleView === "reading" && view !== "reading") finishBeforeLeaving();
+  visibleView = view;
+  const isReading = view === "reading";
+  const isIdeas = view === "ideas";
+  byId("reading").hidden = !isReading;
+  byId("writing").hidden = view !== "songNotes";
+  byId("ideas-view").hidden = !isIdeas;
+  byId("tabs").hidden = isIdeas;
+  byId("lyric-actions").hidden = !isReading;
+  dateJump.hidden = !isIdeas;
+  byId("lyrics-tab").setAttribute("aria-pressed", String(isReading));
+  byId("notes-tab").setAttribute("aria-pressed", String(view === "songNotes"));
+  if (isIdeas) byId("ideas-link").setAttribute("aria-current", "page");
+  else byId("ideas-link").removeAttribute("aria-current");
+  for (const link of byId("song-list").children) {
+    if (!isIdeas && link.dataset.song === song.id) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (isIdeas) renderIdeas();
+  if (view === "songNotes") {
+    byId("notes-title").textContent = "这首歌的灵感";
+    byId("notes-caption").textContent = "《" + song.title + "》";
+    byId("song-source").hidden = !song.prompt;
+    byId("song-source").open = false;
+    byId("song-source-summary").textContent = song.sources ? "创作提示词 · " + song.sources.length + " 张纸条" : "创作提示词";
+    byId("song-source-prompt").textContent = song.prompt ?? "";
+    notes.value = song.notes;
+  }
+  hideFlyout();
+  updateResume();
+  recorder.refresh();
+  window.scrollTo({ top: 0 });
+}
+
+function finishBeforeLeaving() {
+  const result = recorder.finish();
+  if (result) announce(result.persistent ? "已保存这段创作录制" : "录制已留在本页，可以立即导出视频");
+}
+
+function updateResume() {
+  const draft = song.workspace;
+  resume.hidden = visibleView !== "reading" || !draft || draft.draft === draft.before;
+}
+
+function renderIdeas() {
+  const today = dayKey(Date.now());
+  const days = new Map([[today, []]]);
+  const ordered = [...ideas].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  for (const idea of ordered) {
+    const date = dayKey(idea.createdAt);
+    if (!days.has(date)) days.set(date, []);
+    days.get(date).push(idea);
+  }
+  const ideaDays = byId("idea-days");
+  for (const card of ideaDays.querySelectorAll(".slip")) lyricPaper.unmount(card);
+  ideaDays.replaceChildren();
+  dateJump.replaceChildren(new Option("跳到日期", ""));
+  const dates = [...days.keys()].sort().reverse();
+  const writeSlip = buttonWithText("写张小纸条", "blank-slip", () => openSlip());
+  writeSlip.id = "new-slip";
+  const plus = document.createElement("span");
+  plus.textContent = "+";
+  plus.setAttribute("aria-hidden", "true");
+  writeSlip.prepend(plus);
+  for (const date of dates) {
+    const day = document.createElement("section");
+    day.className = "idea-day";
+    day.id = "ideas-" + date;
+    const heading = document.createElement("h2");
+    heading.className = "idea-date";
+    heading.textContent = date === today ? "今天 · " + date : date;
+    const slips = document.createElement("div");
+    slips.className = "slips";
+    if (date === today) slips.append(writeSlip);
+    for (const idea of days.get(date)) slips.append(renderSlip(idea));
+    day.append(heading, slips);
+    ideaDays.append(day);
+    dateJump.add(new Option(heading.textContent, date));
+  }
+  byId("draw-count").max = Math.max(1, ideas.length);
+  for (const id of ["draw-one", "draw-many", "draw-count"]) byId(id).disabled = ideas.length === 0;
+  updatePicks();
+}
+
+function renderSlip(idea) {
+  const card = document.createElement("div");
+  card.className = "slip paper-sheet";
+  const textButton = buttonWithText("", "slip-text paper-ink", () => openPaper(idea));
+  textButton.id = "slip-" + idea.id;
+  const time = document.createElement("time");
+  time.dateTime = idea.createdAt;
+  time.textContent = ideaTime(idea.createdAt);
+  const text = document.createElement("span");
+  text.textContent = idea.text;
+  textButton.append(time, text);
+  const toggle = buttonWithText("", "pick", () => {
+    if (picked.has(idea.id)) picked.delete(idea.id);
+    else picked.add(idea.id);
+    updatePicks();
+  });
+  toggle.dataset.idea = idea.id;
+  toggle.setAttribute("aria-label", "捡起纸条：" + Array.from(idea.text).slice(0, 36).join(""));
+  card.append(textButton, toggle);
+  lyricPaper.mount(card, textButton, idea.id);
+  return card;
+}
+
+function updatePaperPick() {
+  if (!viewingIdea) return;
+  const selected = picked.has(viewingIdea.id);
+  const button = byId("pick-paper");
+  button.textContent = selected ? "已捡起 · 放回" : "捡起，用来写歌";
+  button.setAttribute("aria-pressed", String(selected));
+}
+
+function openPaper(idea) {
+  viewingIdea = idea;
+  const time = byId("paper-time");
+  time.dateTime = idea.createdAt;
+  time.textContent = dayKey(idea.createdAt) + "  " + ideaTime(idea.createdAt);
+  byId("paper-text").textContent = idea.text;
+  updatePaperPick();
+  paperDialog.showModal();
+  paperSheet.querySelector(".paper-scroll").scrollTop = 0;
+  lyricPaper.mount(paperSheet, byId("paper-print"), idea.id);
+  lyricPaperMotion.run(paperSheet, idea.id, "open");
+}
+
+function openSlip() {
+  slipContent.value = "";
+  slipDialog.showModal();
+}
+
+function saveSlip(event) {
+  event.preventDefault();
+  const text = slipContent.value.trim();
+  if (!text) {
+    slipContent.focus();
+    return;
+  }
+  const idea = { id: newId(), createdAt: new Date().toISOString(), text };
+  ideas.push(idea);
+  const persistent = remember();
+  slipDialog.close();
+  renderIdeas();
+  byId("slip-" + idea.id).focus({ preventScroll: true });
+  announce(persistent ? "纸条已收好" : "纸条已收好，当前浏览器无法保留到下次");
+}
+
+function updatePicks() {
+  for (const toggle of byId("idea-days").querySelectorAll(".pick")) {
+    const isPicked = picked.has(toggle.dataset.idea);
+    toggle.setAttribute("aria-pressed", String(isPicked));
+    toggle.parentElement.classList.toggle("picked", isPicked);
+  }
+  byId("idea-tray").hidden = picked.size === 0;
+  byId("picked-count").textContent = "捡了 " + picked.size + " 张";
+  updatePaperPick();
+}
+
+function drawIdeas(requested) {
+  const pool = [...ideas];
+  const count = Math.min(pool.length, Math.max(1, Number.parseInt(requested, 10) || 1));
+  picked.clear();
+  for (let index = 0; index < count; index++) {
+    const next = index + Math.floor(Math.random() * (pool.length - index));
+    [pool[index], pool[next]] = [pool[next], pool[index]];
+    picked.add(pool[index].id);
+  }
+  updatePicks();
+  if (count === 1) openPaper(pool[0]);
+  else if (count) byId("slip-" + pool[0].id)?.scrollIntoView({ block: "nearest" });
+  return count;
+}
+
+async function destroyPaper() {
+  if (!viewingIdea || destroyingPaper) return;
+  const idea = viewingIdea;
+  destroyingPaper = true;
+  byId("destroy-paper").disabled = true;
+  byId("pick-paper").disabled = true;
+  byId("close-paper").disabled = true;
+  try {
+    await lyricPaperMotion.run(paperSheet, idea.id, "discard");
+  } finally {
+    const index = ideas.findIndex((item) => item.id === idea.id);
+    if (index !== -1) ideas.splice(index, 1);
+    picked.delete(idea.id);
+    const persistent = remember();
+    paperDialog.close();
+    for (const id of ["destroy-paper", "pick-paper", "close-paper"]) byId(id).disabled = false;
+    viewingIdea = null;
+    destroyingPaper = false;
+    renderIdeas();
+    (ideas.length ? byId("draw-one") : byId("new-slip")).focus({ preventScroll: true });
+    announce(persistent ? "纸条已揉团销毁" : "纸条已移除，当前浏览器无法保留到下次");
+  }
+}
+
+function openAggregate() {
+  aggregateIdeas = Array.from(picked, (id) => ideas.find((idea) => idea.id === id)).filter(Boolean);
+  if (!aggregateIdeas.length) return;
+  projectTitle.value = "";
+  projectDirection.value = "";
+  byId("aggregate-count").textContent = aggregateIdeas.length + " 张灵感纸条";
+  refreshPrompt();
+  aggregateDialog.showModal();
+}
+
+function refreshPrompt() {
+  const title = projectTitle.value.trim();
+  const direction = projectDirection.value.trim();
+  const references = aggregateIdeas.map(({ text, createdAt }, index) =>
+    (index + 1) + ". " + dayKey(createdAt) + " " + ideaTime(createdAt) + "\n" + text
+  );
+  const task = title ? "以《" + title + "》为暂定歌名，和我一起创作一首歌。" : "根据下面的灵感，和我一起创作一首歌。";
+  aggregatePrompt.value = [
+    task, direction && "我想要的创作方向\n" + direction,
+    "灵感素材\n" + references.join("\n\n"),
+    "先提炼这组素材能连成什么主题和场景，给出一个歌曲结构，再试写四句。指出用了哪些素材，保留我挑选和改写的空间。",
+  ].filter(Boolean).join("\n\n");
+}
+
+function createSong(event) {
+  event.preventDefault();
+  if (!aggregateIdeas.length) return;
+  refreshPrompt();
+  const title = projectTitle.value.trim() || "未命名歌曲";
+  song = {
+    id: newId(), title, notes: "", workspace: null,
+    sections: [{ label: "主歌", text: "" }, { label: "副歌", text: "" }],
+    sources: aggregateIdeas.map((idea) => ({ ...idea })),
+    prompt: aggregatePrompt.value,
+  };
+  songs.push(song);
+  const persistent = remember();
+  picked.clear();
+  aggregateDialog.close();
+  renderSongList();
+  renderLyrics();
+  showView("reading");
+  byId("lyrics-tab").focus({ preventScroll: true });
+  announce(persistent ? "已创建《" + title + "》" : "歌曲已创建，当前浏览器无法保留到下次");
+}
+
+async function copyPrompt(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.style.cssText = "position:fixed;left:-10000px;top:0;";
+    (button.closest("dialog") ?? document.body).append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    field.remove();
+    button.focus();
+    if (!copied) {
+      if (button.id === "copy-aggregate") {
+        aggregatePrompt.focus();
+        aggregatePrompt.select();
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(byId("song-source-prompt"));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      }
+      button.textContent = "请手动复制选中文字";
+      setTimeout(() => { button.textContent = "复制提示词"; }, 2200);
+      return;
+    }
+  }
+  button.textContent = "已复制";
+  setTimeout(() => { button.textContent = "复制提示词"; }, 1500);
+}
+
+function hideFlyout() {
+  flyout.hidden = true;
+  pending = null;
+}
+
+function chosenPassage() {
+  const selection = getSelection();
+  if (!selection.rangeCount || selection.isCollapsed || !selection.toString().trim()) return null;
+  const range = selection.getRangeAt(0);
+  const first = range.startContainer.parentElement.closest(".words");
+  const last = range.endContainer.parentElement.closest(".words");
+  if (!first || !last || first.dataset.section !== last.dataset.section) return null;
+  if (range.startContainer.nodeType !== Node.TEXT_NODE || range.endContainer.nodeType !== Node.TEXT_NODE) return null;
+  const index = Number(first.dataset.section);
+  const text = song.sections[index].text;
+  const from = Number(first.dataset.start) + range.startOffset;
+  const to = Number(last.dataset.start) + range.endOffset;
+  const bounds = lineBounds(text, from, to);
+  if (!bounds) return null;
+  return {
+    passage: { index, ...bounds },
+    rect: range.getBoundingClientRect(),
+    button: first.parentElement.querySelector("button"),
+  };
+}
+
+function lineBounds(text, from, to) {
+  while (to > from && /\s/.test(text[to - 1])) to--;
+  if (to <= from) return null;
+  const start = from === 0 ? 0 : text.lastIndexOf("\n", from - 1) + 1;
+  const end = text.indexOf("\n", to);
+  return { start, end: end === -1 ? text.length : end };
+}
+
+function checkSelection() {
+  if (book.open || visibleView !== "reading") return;
+  pending = chosenPassage();
+  if (!pending) { hideFlyout(); return; }
+  const { rect } = pending;
+  if (rect.bottom < 65 || rect.top > innerHeight) { flyout.hidden = true; return; }
+  flyout.hidden = false;
+  flyout.style.left = Math.min(innerWidth - flyout.offsetWidth - 12, Math.max(12, rect.left)) + "px";
+  const above = rect.top - flyout.offsetHeight - 8;
+  flyout.style.top = (above > 65 ? above : Math.min(innerHeight - flyout.offsetHeight - 8, rect.bottom + 8)) + "px";
+}
+
+function openBook(passage, rect, button) {
+  const section = song.sections[passage.index];
+  const text = section.text;
+  const before = text.slice(passage.start, passage.end);
+  const previous = song.workspace;
+  const reuse = previous && previous.index === passage.index && previous.start === passage.start &&
+    previous.end === passage.end && previous.before === before;
+  if (!reuse) {
+    if (previous && previous.draft !== previous.before && !confirm("要放下上次的试写，改这一段吗？")) return;
+    song.workspace = { ...passage, before, draft: before };
+    remember();
+  }
+  sourceButton = button;
+  applied = false;
+  reviewing = false;
+  getSelection().removeAllRanges();
+  hideFlyout();
+  byId("passage").textContent = before ? section.label + " · " + before.split("\n").filter(Boolean).length + " 句" : section.label + " · 起笔";
+  revision.placeholder = before ? "" : "写下第一句…";
+  revision.value = song.workspace.draft;
+  book.style.setProperty("--origin-x", Math.max(-110, Math.min(110, rect.left + rect.width / 2 - innerWidth / 2)) + "px");
+  book.style.setProperty("--origin-y", Math.max(-90, Math.min(90, rect.top + rect.height / 2 - innerHeight / 2)) + "px");
+  book.showModal();
+  renderBook();
+  original.scrollTop = 0;
+  revision.scrollTop = 0;
+  if (!before) revision.focus();
+  recorder.scene();
+}
+
+function renderBook() {
+  const workspace = song.workspace;
+  const replacement = normalizeRevision(workspace.draft);
+  const changed = replacement !== workspace.before;
+  byId("apply").disabled = !changed;
+  byId("apply").textContent = recorder.active ? "应用并保存录制" : "应用到歌词";
+  compare.disabled = !changed;
+  compare.setAttribute("aria-pressed", String(reviewing));
+  compare.textContent = reviewing ? "继续编辑" : "看改动";
+  byId("book-status").textContent = changed ? "应用前，改稿只留在这里" : "返回全文后可以继续改词";
+  revision.hidden = reviewing;
+  comparison.hidden = !reviewing;
+  if (reviewing) {
+    const diff = textDiff(workspace.before, replacement);
+    paint(original, diff, "delete");
+    paint(comparison, diff, "insert");
+  } else if (original.textContent !== workspace.before || original.childElementCount) {
+    original.textContent = workspace.before;
+  }
+}
+
+function textDiff(before, after) {
+  const a = Array.from(before);
+  const b = Array.from(after);
+  if ((a.length + 1) * (b.length + 1) > 500000) return [["delete", before], ["insert", after]];
+  const cols = b.length + 1;
+  const lcs = new Uint16Array((a.length + 1) * cols);
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i * cols + j] = a[i] === b[j] ? 1 + lcs[(i + 1) * cols + j + 1] :
+        Math.max(lcs[(i + 1) * cols + j], lcs[i * cols + j + 1]);
+    }
+  }
+  const out = [];
+  function push(kind, value) {
+    const last = out.at(-1);
+    if (last?.[0] === kind) last[1] += value;
+    else out.push([kind, value]);
+  }
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { push("same", a[i++]); j++; }
+    else if (i < a.length && (j === b.length || lcs[(i + 1) * cols + j] >= lcs[i * cols + j + 1])) push("delete", a[i++]);
+    else push("insert", b[j++]);
+  }
+  return out;
+}
+
+function paint(element, diff, visibleKind) {
+  element.replaceChildren();
+  diff.forEach(([kind, value]) => {
+    if (kind === "same") element.append(document.createTextNode(value));
+    if (kind === visibleKind) {
+      const mark = document.createElement(kind === "delete" ? "del" : "ins");
+      mark.textContent = value;
+      element.append(mark);
+    }
+  });
+  if (!element.textContent) {
+    const empty = document.createElement("span");
+    empty.className = "empty";
+    empty.textContent = "此处留空";
+    element.append(empty);
+  }
+}
+
+function nearestButton(index, offset) {
+  const matches = Array.from(manuscript.querySelectorAll('.words[data-section="' + index + '"]'));
+  const words = matches.filter((element) => Number(element.dataset.start) <= offset).at(-1) || matches[0];
+  return words?.parentElement.querySelector("button");
+}
+
+function normalizeRevision(draft) {
+  return draft.trim() ? draft.replace(/^\n+|\n+$/g, "") : "";
+}
+
+function replacePassage(text, start, end, replacement) {
+  if (replacement) return text.slice(0, start) + replacement + text.slice(end);
+  const prefix = text.slice(0, start).replace(/\n+$/, "");
+  const suffix = text.slice(end).replace(/^\n+/, "");
+  const breakLength = start - prefix.length + text.length - end - suffix.length;
+  const separator = prefix && suffix ? "\n".repeat(breakLength > 2 ? 2 : 1) : "";
+  return prefix + separator + suffix;
+}
+
+function applyRevision() {
+  const workspace = song.workspace;
+  if (!workspace) return;
+  const { index, start, end, draft } = workspace;
+  const replacement = normalizeRevision(draft);
+  if (replacement === workspace.before) return;
+  song.sections[index].text = replacePassage(song.sections[index].text, start, end, replacement);
+  song.workspace = null;
+  applied = true;
+  const persistent = remember();
+  renderLyrics();
+  sourceButton = nearestButton(index, start);
+  recorder.scene(true);
+  const recording = recorder.finish();
+  book.close();
+  const lyricsStatus = persistent ? "已保存歌词" : "歌词已更新，当前浏览器无法保留到下次";
+  const recordingStatus = !recording ? "" : recording.persistent ? "，同时保存了创作录制" : "，录制留在本页，可导出视频";
+  announce(lyricsStatus + recordingStatus);
+}
+
+function scrollPosition(element) {
+  const travel = element.scrollHeight - element.clientHeight;
+  return travel > 0 ? Math.max(0, Math.min(1, element.scrollTop / travel)) : 0;
+}
+
+function recordingScene(forceReading = false) {
+  const workspace = song.workspace;
+  if (book.open && workspace && !forceReading) {
+    return {
+      mode: "book", label: song.sections[workspace.index].label, before: workspace.before,
+      draft: revision.value, caret: { start: revision.selectionStart, end: revision.selectionEnd },
+      original: scrollPosition(original), draftScroll: scrollPosition(reviewing ? comparison : revision),
+      reviewing,
+    };
+  }
+  return {
+    mode: "reading", sections: song.sections.map((section) => ({ ...section })),
+    page: scrollPosition(document.scrollingElement ?? document.documentElement),
+  };
+}
+
+const recorder = window.createLyricRecorder({
+  getSong: () => song, getScene: recordingScene, announce, newId,
+});
+
+byId("ideas-link").addEventListener("click", () => showView("ideas"));
+byId("lyrics-tab").addEventListener("click", () => showView("reading"));
+byId("notes-tab").addEventListener("click", () => showView("songNotes"));
+notes.addEventListener("input", () => { song.notes = notes.value; remember(); });
+dateJump.addEventListener("change", () => {
+  byId("ideas-" + dateJump.value)?.scrollIntoView({ block: "start" });
+  dateJump.value = "";
+});
+byId("draw-one").addEventListener("click", () => drawIdeas(1));
+byId("draw-many").addEventListener("click", () => {
+  const input = byId("draw-count");
+  input.value = drawIdeas(input.value);
+});
+byId("clear-picks").addEventListener("click", () => {
+  picked.clear();
+  updatePicks();
+  byId("draw-one").focus({ preventScroll: true });
+});
+byId("slip-form").addEventListener("submit", saveSlip);
+byId("cancel-slip").addEventListener("click", () => slipDialog.close());
+byId("close-paper").addEventListener("click", () => paperDialog.close());
+byId("pick-paper").addEventListener("click", () => {
+  if (!viewingIdea) return;
+  if (picked.has(viewingIdea.id)) picked.delete(viewingIdea.id);
+  else picked.add(viewingIdea.id);
+  updatePicks();
+});
+byId("destroy-paper").addEventListener("click", destroyPaper);
+paperDialog.addEventListener("cancel", (event) => { if (destroyingPaper) event.preventDefault(); });
+paperDialog.addEventListener("close", () => {
+  if (paperDialog.open) return;
+  lyricPaperMotion.stop(paperSheet);
+  if (!destroyingPaper) viewingIdea = null;
+});
+byId("aggregate").addEventListener("click", openAggregate);
+byId("cancel-aggregate").addEventListener("click", () => aggregateDialog.close());
+for (const field of [projectTitle, projectDirection]) field.addEventListener("input", refreshPrompt);
+byId("aggregate-form").addEventListener("submit", createSong);
+byId("copy-aggregate").addEventListener("click", (event) => copyPrompt(aggregatePrompt.value, event.currentTarget));
+byId("copy-song-prompt").addEventListener("click", (event) => copyPrompt(song.prompt, event.currentTarget));
+document.addEventListener("selectionchange", checkSelection);
+window.addEventListener("scroll", () => {
+  checkSelection();
+  if (recorder.active && !book.open) recorder.scroll("page", scrollPosition(document.scrollingElement ?? document.documentElement));
+}, { passive: true });
+window.addEventListener("resize", checkSelection);
+flyout.addEventListener("pointerdown", (event) => event.preventDefault());
+flyout.addEventListener("click", () => {
+  if (pending) openBook(pending.passage, pending.rect, pending.button);
+});
+document.addEventListener("keydown", (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && pending) {
+    event.preventDefault();
+    openBook(pending.passage, pending.rect, pending.button);
+  }
+});
+resume.addEventListener("click", () => {
+  const workspace = song.workspace;
+  const button = nearestButton(workspace.index, workspace.start);
+  openBook(workspace, button?.getBoundingClientRect() ?? resume.getBoundingClientRect(), button);
+});
+revision.addEventListener("input", (event) => {
+  song.workspace.draft = revision.value;
+  recorder.edit(revision, event);
+  remember();
+  renderBook();
+});
+compare.addEventListener("click", () => {
+  reviewing = !reviewing;
+  renderBook();
+  if (!reviewing) revision.focus();
+  recorder.scene();
+});
+for (const eventName of ["select", "keyup", "pointerup"]) {
+  revision.addEventListener(eventName, () => recorder.caret(revision));
+}
+original.addEventListener("scroll", () => recorder.scroll("original", scrollPosition(original)), { passive: true });
+revision.addEventListener("scroll", () => recorder.scroll("draftScroll", scrollPosition(revision)), { passive: true });
+comparison.addEventListener("scroll", () => recorder.scroll("draftScroll", scrollPosition(comparison)), { passive: true });
+byId("back").addEventListener("click", () => book.close());
+byId("apply").addEventListener("click", applyRevision);
+book.addEventListener("close", () => {
+  updateResume();
+  const stanza = sourceButton?.parentElement;
+  if (stanza) {
+    if (applied) stanza.scrollIntoView({ block: "nearest" });
+    sourceButton.focus({ preventScroll: true });
+    stanza.classList.add("returned");
+    setTimeout(() => stanza.classList.remove("returned"), 1200);
+  }
+  sourceButton = null;
+  recorder.scene();
+});
+
+renderSongList();
+renderLyrics();
+showView("reading");
+if (saved.notebook && !saved.ideas) remember();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+diff --git a/src/renderer.js b/src/renderer.js
+index 5faf2ae..880e9ad 100644
+--- a/src/renderer.js
++++ b/src/renderer.js
+@@ -1,5 +1,5 @@
+ // WebGL2 renderer: one context per canvas. Builds papers (meshes + textures) and draws scenes of them.
+-import { clamp, smooth, easeIO, rng, store, ensureFonts, loadTexture, makeCanvas } from './util.js';
++import { clamp, smooth, easeIO, rng, store, ensureFonts, makeCanvas } from './util.js';
+ import { TYPES, normalize } from './catalog.js';
+ import { drawPrint, drawEffects, hiddenInkField } from './print.js';
+ import { Jobs } from './worker.js';
+@@ -73,7 +73,7 @@ export function Renderer(canvas, options = {}) {
+   setup();
+   // a lost context stops all drawing; once the browser restores it, the GPU objects are made again
+   const onLost = (e) => { e.preventDefault(); lost = true; };
+-  const onRestored = () => { lost = false; setup(); tEmpty = null; tFull = null; tGrain = null; grainReady = null; snapFB = null; if (options.onRestore) options.onRestore(); };
++  const onRestored = () => { lost = false; setup(); tEmpty = null; tFull = null; tGrain = null; snapFB = null; if (options.onRestore) options.onRestore(); };
+   canvas.addEventListener('webglcontextlost', onLost);
+   canvas.addEventListener('webglcontextrestored', onRestored);
+ 
+@@ -133,31 +133,34 @@ export function Renderer(canvas, options = {}) {
+   const empty = () => tEmpty || (tEmpty = tex1([0, 0, 0, 0]));
+   const full = () => tFull || (tFull = tex1([255, 0, 0, 255]));
+   const drop = (t) => { if (t && t !== tEmpty && t !== tFull) gl.deleteTexture(t); };
+-  // paper grain: one repeating texture for every paper; until the image arrives, a neutral gray (factor 1)
+-  let tGrain = null, grainReady = null;
++  // Generated at runtime so this build needs no grain image.
++  let tGrain = null;
+   function grain() {
+     if (tGrain) return tGrain;
+-    tGrain = tex1([240, 240, 240, 255]);
+-    grainReady = loadTexture('grain').then((img) => {
+-      if (!img || dead) return;
+-      gl.bindTexture(gl.TEXTURE_2D, tGrain);
+-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+-      gl.generateMipmap(gl.TEXTURE_2D);
+-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+-    });
++    const canvas = makeCanvas(128, 128);
++    const ctx = canvas.getContext('2d');
++    const image = ctx.createImageData(canvas.width, canvas.height);
++    const random = rng(404);
++    for (let i = 0; i < image.data.length; i += 4) {
++      const tone = 239 + (random() - .5) * 32;
++      image.data[i] = image.data[i + 1] = image.data[i + 2] = tone;
++      image.data[i + 3] = 255;
++    }
++    ctx.putImageData(image, 0, 0);
++    tGrain = texture(canvas, { mip: true });
++    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
++    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+     return tGrain;
+   }
+ 
+   async function build(cfgIn) {
+     const cfg = normalize(cfgIn);
+-    const T = TYPES[cfg.type];
++    const surface = options.paperSurface;
++    const T = surface ? { ...TYPES[cfg.type], w: surface.width, h: surface.height } : TYPES[cfg.type];
+     grain();
+     // the letter lives inside the envelope: same text, back, states and hidden ink; folded in thirds. Built alongside the envelope
+     const letterP = cfg.type === 'envelope' ? build({ id: cfg.id + '-letter', type: cfg.letter, shape: 'thirds', text: cfg.text, back: cfg.back, states: cfg.states.filter((e) => e !== 'torn'), seed: cfg.seed + 1, hiddenInk: cfg.hiddenInk, burn: cfg.burn, burnAfterReading: cfg.burnAfterReading, stamp: cfg.stamp }) : null;
+-    await ensureFonts([T.font, 'Caveat', 'Courier Prime', 'Special Elite']);
++    if (!surface) await ensureFonts([T.font, 'Caveat', 'Courier Prime', 'Special Elite']);
+     const hw = T.w / 2, hh = T.h / 2;
+     const F = shapeParams(cfg.shape, T);
+     const W = Math.round(512 * T.w / 0.84), H = Math.round(W * T.h / T.w);
+@@ -174,13 +177,13 @@ export function Renderer(canvas, options = {}) {
+       meshes.push(mesh(stubX, hw, hh, nx - nMain, ny, exX, exY));
+     } else meshes.push(mesh(-hw, hw, hh, nx, ny, exX, exY));
+     // an empty back and a paper without cut-outs use the shared 1x1 textures (saves ~6 MB of texture per paper)
+-    const backEmpty = !(cfg.back || cfg.type === 'notebook' || cfg.type === 'form' || cfg.type === 'envelope' || cfg.type === 'newspaper' || ['coffee', 'water', 'prints', 'aged', 'wine', 'ink', 'foxing', 'faded'].some((e) => cfg.states.includes(e)));
++    const backEmpty = !(surface || cfg.back || cfg.type === 'notebook' || cfg.type === 'form' || cfg.type === 'envelope' || cfg.type === 'newspaper' || ['coffee', 'water', 'prints', 'aged', 'wine', 'ink', 'foxing', 'faded'].some((e) => cfg.states.includes(e)));
+     const kind = burnKind(cfg);
+     const noEffects = !(cfg.type === 'notebook' || cfg.type === 'form' || cfg.type === 'envelope' || cfg.states.includes('torn') || kind);
+     const [creases, printF, printB, fx] = await Promise.all([
+       Jobs.run('creases', [{ seed: cfg.seed, shape: cfg.shape, w: T.w, h: T.h, card: !!T.card, foldY }, W, H]),
+-      drawPrint(cfg, T, 'front', openings),
+-      backEmpty ? null : drawPrint(cfg, T, 'back', openings),
++      surface ? surface.front : drawPrint(cfg, T, 'front', openings),
++      surface ? surface.back : backEmpty ? null : drawPrint(cfg, T, 'back', openings),
+       noEffects ? null : drawEffects(cfg, T, kind),
+     ]);
+     const ink = hiddenInkField(cfg, W, H);
+@@ -211,7 +214,6 @@ export function Renderer(canvas, options = {}) {
+     P.extent = Math.max(F.ext[0], F.ext[1]);
+     P.hasRedaction = /\[\[/.test(cfg.text + cfg.back);
+     if (letterP) P.letter = await letterP;
+-    await grainReady;
+     return P;
+   }
+ 
+@@ -321,12 +323,12 @@ export function Renderer(canvas, options = {}) {
+     const ch = [P.F.ext[0] / 2 * st.sc, P.F.ext[1] / 2 * st.sc];
+     const hs = [ch[0] + (P.half[0] * st.sc - ch[0]) * e, ch[1] + (P.half[1] * st.sc - ch[1]) * e];
+     const rr = Math.min(Math.min(ch[0], ch[1]) * (1 - e) + 0.012 * st.sc * e, hs[0], hs[1]);
+-    const soft = (0.04 + 0.08 * st.lift + 0.04 * (1 - e)) * st.sc;
++    const soft = (0.033 + 0.05 * st.lift + 0.018 * (1 - e)) * st.sc;
+     // the shadow falls away from the light
+     const L = st.L || LIGHT, n2 = Math.hypot(L[0], L[1]) || 1, off = (0.05 + 0.1 * st.lift) * st.sc * Math.min(1.6, n2 / Math.max(0.25, L[2]));
+     gl.uniform3f(sp.u.uC, st.cx - L[0] / n2 * off, st.cy - L[1] / n2 * off, -0.25 * st.sc);
+     gl.uniform2f(sp.u.uHS, hs[0], hs[1]);
+-    gl.uniform1f(sp.u.uR, rr); gl.uniform1f(sp.u.uSoft, soft); gl.uniform1f(sp.u.uA, (0.62 - 0.2 * st.lift) * (st.alpha ?? 1));
++    gl.uniform1f(sp.u.uR, rr); gl.uniform1f(sp.u.uSoft, soft); gl.uniform1f(sp.u.uA, (0.17 - 0.06 * st.lift) * (st.alpha ?? 1));
+     gl.uniformMatrix4fv(sp.u.uProj, false, proj);
+     // the open sheet's shadow follows its holes and burnt parts (a crumpled one is too small to tell)
+     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.tFx); gl.uniform1i(sp.u.uFx, 0);
+diff --git a/src/shaders.js b/src/shaders.js
+index ca048d6..aa90d28 100644
+--- a/src/shaders.js
++++ b/src/shaders.js
+@@ -201,8 +201,6 @@ void main(){
+   float edge = smoothstep(0.0, 0.05, min(eu.x, eu.y));
+   vec3 col0 = mix(uColor, uColor * vec3(0.93, 0.84, 0.66), uAge);
+   vec3 alb = col0 * (0.975 + 0.025 * fib) * (0.93 + 0.07 * edge);
+-  // paper grain texture, tiled at a physical scale across the sheet
+-  alb *= 1.0 + (texture(uGrain, vUv * uGrainK).r - 0.94) * 1.8;
+   if (!front) alb *= 0.9;
+   // front reads normally; the back is mirrored in u; ink from the other side shows faintly through
+   vec2 uvB = vec2(1.0 - vUv.x, vUv.y);
+@@ -211,12 +209,14 @@ void main(){
+   vec4 th = front ? tB : tF;
+   alb = mix(alb, th.rgb, th.a * uThru);
+   alb = mix(alb, pr.rgb, pr.a);
++  // Grain affects the printed surface too, including an opaque custom paper face.
++  alb *= 1.0 + (texture(uGrain, vUv * uGrainK).r - 0.94) * 1.2;
+   alb = mix(alb, vec3(0.45, 0.29, 0.13), smoothstep(0.12, 0.55, sc) * 0.85);
+   alb = mix(alb, vec3(0.06, 0.045, 0.04), smoothstep(0.55, 0.9, sc));
+   alb = mix(alb, vec3(0.99, 0.985, 0.96), fx.b * 0.85);
+   vec3 key = vec3(1.0, 0.965, 0.9), amb = vec3(0.62, 0.64, 0.7);
+   vec3 warm = vec3(1.0, 0.9, 0.74);
+-  vec3 base = amb * 0.3 * ao + key * 1.04 * wrap * mix(1.0, ao, 0.7) * mix(1.0, 0.55, uLamp);
++  vec3 base = amb * (0.62 + 0.18 * ao) + key * 0.68 * wrap * mix(1.0, ao, 0.46) * mix(1.0, 0.55, uLamp);
+   // the flashlight adds in "screen" fashion: brightens without blowing out, dark ink stays dark
+   float spot = wrapP * pool * mix(1.0, ao, 0.5);
+   vec3 col = alb * (base + warm * spot * max(vec3(0.0), vec3(1.15) - base));
+diff --git a/src/stage.js b/src/stage.js
+index 5e63f21..2c4049a 100644
+--- a/src/stage.js
++++ b/src/stage.js
+@@ -13,7 +13,7 @@ export function Stage(canvas, options = {}) {
+   const o = { flashlight: true, drag: true, fit: 0.8, motion: 'auto', ...options };
+   let R, dead = false;
+   let reduce = wantsReduce(o.motion);
+-  try { R = Renderer(canvas, { onRestore: restored }); } catch (e) { R = null; }
++  try { R = Renderer(canvas, { onRestore: restored, paperSurface: o.paperSurface }); } catch (e) { R = null; }
+   if (!R) return null;
+   // reduced motion: every tween runs at 40% of its time (the flight and the spin are Scene's, Stage has none)
+   const tween = (A, key, to, dur, ease, delay, done) => tweenAt(A, key, to, reduce ? dur * 0.4 : dur, ease, delay, done);
